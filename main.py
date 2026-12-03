@@ -183,13 +183,36 @@ def chat(lines):
 
 
 def main():
-    if sys.stdin.isatty():
-        lines = DEMO
-    else:
-        data = sys.stdin.read().splitlines()
-        lines = [ln for ln in data if ln.strip()] or DEMO
-    text = chat(lines)
-    print(text, end="")
+    mem = Memory()
+    greeting = ("%s: %s" % (COMPANION,
+                "Hello, friend. I'm Sweetheart, and I'm really glad "
+                "you're here. What's your name?"))
+    print(greeting, flush=True)
+    transcript = [greeting]
+    lines = []
+    try:
+        while True:
+            line = sys.stdin.readline()
+            if not line:
+                break
+            line = line.strip()
+            if not line:
+                continue
+            lines.append(line)
+            transcript.append("You: %s" % line)
+            reply = "%s: %s" % (COMPANION, respond(line, mem))
+            transcript.append(reply)
+            print(reply, flush=True)
+            if re.search(r"\b(bye|goodbye|good night|goodnight)\b",
+                         line.lower()):
+                break
+    except (BrokenPipeError, KeyboardInterrupt):
+        pass
+    if not lines:
+        text = chat(DEMO)
+        print(text, end="", flush=True)
+        transcript = text.splitlines()
+    text = "\n".join(transcript) + "\n"
     outdir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     try:
         os.makedirs(outdir, exist_ok=True)
